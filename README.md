@@ -12,7 +12,7 @@ This tool helps you work through every layer systematically.
 ## Quick Start
 
 ```bash
-git clone https://github.com/yourusername/k8s-triage.git
+git clone https://github.com/sunilp303/kube-inspector.git
 cd k8s-triage
 chmod +x triage.sh
 ./triage.sh
