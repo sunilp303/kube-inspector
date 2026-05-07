@@ -13,7 +13,7 @@ This tool helps you work through every layer systematically.
 
 ```bash
 git clone https://github.com/sunilp303/kube-inspector.git
-cd k8s-triage
+cd kube-inspector
 chmod +x triage.sh
 ./triage.sh
 ```
@@ -149,7 +149,7 @@ Each runbook includes: symptoms → first questions → diagnostic commands → 
 ## Project Structure
 
 ```
-k8s-triage/
+kube-inspector/
 ├── triage.sh              # Main entry point
 ├── lib/
 │   ├── common.sh          # Shared utilities (colors, helpers, kubectl check)
