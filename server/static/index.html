@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>k8s-triage</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: #0d1117;
+      color: #c9d1d9;
+      min-height: 100vh;
+    }
+
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 24px;
+      background: #161b22;
+      border-bottom: 1px solid #30363d;
+    }
+
+    header h1 { font-size: 1.1rem; font-weight: 600; color: #e6edf3; }
+    header h1 span { color: #58a6ff; }
+
+    #ctx-badge {
+      font-size: 0.78rem;
+      color: #8b949e;
+      margin-left: 12px;
+    }
+
+    #live-badge {
+      font-size: 0.75rem;
+      padding: 2px 8px;
+      border-radius: 12px;
+      margin-left: 10px;
+      background: #21262d;
+    }
+    #live-badge.live   { background: #0d4429; color: #3fb950; }
+    #live-badge.guide  { background: #2d1d00; color: #d29922; }
+
+    #run-btn {
+      padding: 6px 16px;
+      border-radius: 6px;
+      border: 1px solid #388bfd;
+      background: transparent;
+      color: #58a6ff;
+      cursor: pointer;
+      font-size: 0.85rem;
+      transition: background 0.15s;
+    }
+    #run-btn:hover { background: #1f3a5f; }
+    #run-btn:disabled { opacity: 0.4; cursor: default; }
+
+    .summary-bar {
+      display: flex;
+      gap: 12px;
+      padding: 14px 24px;
+      background: #161b22;
+      border-bottom: 1px solid #30363d;
+      flex-wrap: wrap;
+    }
+
+    .stat-card {
+      background: #21262d;
+      border: 1px solid #30363d;
+      border-radius: 8px;
+      padding: 10px 18px;
+      min-width: 110px;
+      text-align: center;
+    }
+    .stat-card .label { font-size: 0.72rem; color: #8b949e; text-transform: uppercase; letter-spacing: 0.05em; }
+    .stat-card .value { font-size: 1.4rem; font-weight: 700; margin-top: 4px; }
+    .stat-card .value.ok   { color: #3fb950; }
+    .stat-card .value.warn { color: #d29922; }
+    .stat-card .value.crit { color: #f85149; }
+
+    .scan-time { font-size: 0.75rem; color: #8b949e; align-self: flex-end; margin-left: auto; }
+
+    .tabs {
+      display: flex;
+      gap: 0;
+      padding: 0 24px;
+      border-bottom: 1px solid #30363d;
+      background: #161b22;
+    }
+
+    .tab {
+      padding: 10px 18px;
+      cursor: pointer;
+      font-size: 0.85rem;
+      border-bottom: 2px solid transparent;
+      color: #8b949e;
+      transition: color 0.15s;
+    }
+    .tab:hover { color: #c9d1d9; }
+    .tab.active { color: #e6edf3; border-bottom-color: #58a6ff; }
+    .tab .badge {
+      display: inline-block;
+      margin-left: 6px;
+      padding: 1px 6px;
+      border-radius: 10px;
+      font-size: 0.7rem;
+      background: #21262d;
+    }
+    .tab .badge.crit { background: #3d1a1a; color: #f85149; }
+    .tab .badge.warn { background: #2d2200; color: #d29922; }
+    .tab .badge.ok   { background: #0d2e1a; color: #3fb950; }
+
+    main { padding: 20px 24px; }
+
+    #spinner {
+      display: none;
+      text-align: center;
+      padding: 40px;
+      color: #8b949e;
+      font-size: 0.9rem;
+    }
+
+    #output-container {
+      background: #161b22;
+      border: 1px solid #30363d;
+      border-radius: 8px;
+      overflow: hidden;
+    }
+
+    pre#output {
+      padding: 16px 20px;
+      font-family: "SFMono-Regular", Consolas, monospace;
+      font-size: 0.82rem;
+      line-height: 1.6;
+      white-space: pre-wrap;
+      word-break: break-word;
+      min-height: 300px;
+    }
+
+    .line-ok   { color: #3fb950; }
+    .line-warn { color: #d29922; }
+    .line-crit { color: #f85149; }
+    .line-info { color: #58a6ff; }
+    .line-section { color: #e6edf3; font-weight: 700; }
+
+    #empty-state {
+      display: none;
+      text-align: center;
+      padding: 60px 20px;
+      color: #8b949e;
+    }
+    #empty-state p { margin-top: 10px; font-size: 0.85rem; }
+  </style>
+</head>
+<body>
+
+<header>
+  <div style="display:flex; align-items:center;">
+    <h1>🩺 <span>k8s-triage</span></h1>
+    <span id="ctx-badge"></span>
+    <span id="live-badge" class="guide">guide-only</span>
+  </div>
+  <button id="run-btn">▶ Run Now</button>
+</header>
+
+<div class="summary-bar">
+  <div class="stat-card">
+    <div class="label">OK</div>
+    <div class="value ok" id="stat-ok">—</div>
+  </div>
+  <div class="stat-card">
+    <div class="label">Warn</div>
+    <div class="value warn" id="stat-warn">—</div>
+  </div>
+  <div class="stat-card">
+    <div class="label">Critical</div>
+    <div class="value crit" id="stat-crit">—</div>
+  </div>
+  <div class="scan-time" id="scan-time"></div>
+</div>
+
+<div class="tabs">
+  <div class="tab active" data-layer="control-plane">Control Plane <span class="badge" id="badge-control-plane"></span></div>
+  <div class="tab" data-layer="nodes">Nodes <span class="badge" id="badge-nodes"></span></div>
+  <div class="tab" data-layer="workloads">Workloads <span class="badge" id="badge-workloads"></span></div>
+  <div class="tab" data-layer="network">Network <span class="badge" id="badge-network"></span></div>
+</div>
+
+<main>
+  <div id="spinner">⏳ Running diagnostics…</div>
+
+  <div id="empty-state">
+    <div style="font-size:2rem;">🔍</div>
+    <p>No data yet. Click <strong>Run Now</strong> or wait for auto-refresh.</p>
+  </div>
+
+  <div id="output-container" style="display:none;">
+    <pre id="output"></pre>
+  </div>
+</main>
+
+<script src="/static/app.js"></script>
+</body>
+</html>
